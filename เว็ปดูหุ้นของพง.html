@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ตารางหุ้นสหรัฐ - US Stocks</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+
+        .add-stock {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        .add-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            align-items: end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            background: #2980b9;
+        }
+
+        .stock-table-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        .stock-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1000px;
+        }
+
+        .stock-table th {
+            background: #34495e;
+            color: white;
+            padding: 15px 10px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .stock-table th:first-child {
+            border-top-left-radius: 10px;
+        }
+
+        .stock-table th:last-child {
+            border-top-right-radius: 10px;
+        }
+
+        .stock-table td {
+            padding: 12px 10px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+
+        .stock-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .symbol {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 16px;
+            cursor: pointer;
+            text-decoration: underline;
+            transition: color 0.3s;
+        }
+
+        .symbol:hover {
+            color: #3498db;
+        }
+
+        .price {
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        .positive {
+            color: #27ae60;
+        }
+
+        .negative {
+            color: #e74c3c;
+        }
+
+        .neutral {
+            color: #7f8c8d;
+        }
+
+        .support-level {
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .support-1 { color: #e74c3c; }
+        .support-2 { color: #f39c12; }
+        .support-3 { color: #27ae60; }
+
+        .delete-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .delete-btn:hover {
+            background: #c0392b;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+            font-size: 16px;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            position: relative;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .close {
+            position: absolute;
+            right: 20px;
+            top: 15px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #aaa;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        .stock-detail-header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .stock-detail-header h2 {
+            color: #2c3e50;
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .stock-detail-header .company-name {
+            color: #7f8c8d;
+            font-size: 1.2em;
+        }
+
+        .detail-section {
+            margin-bottom: 20px;
+        }
+
+        .detail-section h3 {
+            color: #34495e;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+            border-left: 4px solid #3498db;
+            padding-left: 10px;
+        }
+
+        .detail-section p {
+            line-height: 1.6;
+            color: #555;
+            margin-bottom: 10px;
+        }
+
+        .strength-weakness {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .strength, .weakness {
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .strength {
+            background: #d5f4e6;
+            border-left: 4px solid #27ae60;
+        }
+
+        .weakness {
+            background: #ffeaa7;
+            border-left: 4px solid #f39c12;
+        }
+
+        .strength h4, .weakness h4 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        .strength ul, .weakness ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .strength li, .weakness li {
+            margin-bottom: 5px;
+            padding-left: 15px;
+            position: relative;
+        }
+
+        .strength li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #27ae60;
+            font-weight: bold;
+        }
+
+        .weakness li:before {
+            content: "⚠";
+            position: absolute;
+            left: 0;
+            color: #f39c12;
+        }
+
+        @media (max-width: 768px) {
+            .add-form {
+                grid-template-columns: 1fr;
+            }
+            
+            .stock-table th,
+            .stock-table td {
+                padding: 8px 5px;
+                font-size: 12px;
+            }
+
+            .strength-weakness {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-content {
+                margin: 10% auto;
+                width: 95%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📈 ตารางหุ้นสหรัฐอเมริกา</h1>
+            <p>ติดตามหุ้น US พร้อมแนวรับ 3 ระดับ (คลิกที่ชื่อหุ้นเพื่อดูรายละเอียด)</p>
+        </div>
+
+        <div class="add-stock">
+            <form class="add-form" id="addStockForm">
+                <div class="form-group">
+                    <label>Symbol หุ้น</label>
+                    <input type="text" id="symbol" placeholder="AAPL" required>
+                </div>
+                <div class="form-group">
+                    <label>ราคาปัจจุบัน ($)</label>
+                    <input type="number" id="price" step="0.01" placeholder="150.00" required>
+                </div>
+                <div class="form-group">
+                    <label>แนวรับ 1 ($)</label>
+                    <input type="number" id="support1" step="0.01" placeholder="145.00" required>
+                </div>
+                <div class="form-group">
+                    <label>แนวรับ 2 ($)</label>
+                    <input type="number" id="support2" step="0.01" placeholder="140.00" required>
+                </div>
+                <div class="form-group">
+                    <label>แนวรับ 3 ($)</label>
+                    <input type="number" id="support3" step="0.01" placeholder="135.00" required>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn">เพิ่มหุ้น</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="stock-table-container">
+            <table class="stock-table">
+                <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>ราคาปัจจุบัน</th>
+                        <th>เปลี่ยนแปลง</th>
+                        <th>%เปลี่ยนแปลง</th>
+                        <th>แนวรับ 1</th>
+                        <th>แนวรับ 2</th>
+                        <th>แนวรับ 3</th>
+                        <th>ระยะจากแนวรับ 1</th>
+                        <th>จัดการ</th>
+                    </tr>
+                </thead>
+                <tbody id="stockTableBody">
+                    <!-- Stocks will be inserted here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="stockModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="stockDetailContent">
+                <!-- Stock details will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Stock data with initial prices and calculated changes
+        let stocks = [
+            { 
+                symbol: 'AAPL', 
+                initialPrice: 173.28, 
+                currentPrice: 175.43, 
+                support1: 170.00, 
+                support2: 165.00, 
+                support3: 160.00 
+            },
+            { 
+                symbol: 'GOOGL', 
+                initialPrice: 139.44, 
+                currentPrice: 138.21, 
+                support1: 135.00, 
+                support2: 130.00, 
+                support3: 125.00 
+            },
+            { 
+                symbol: 'MSFT', 
+                initialPrice: 375.43, 
+                currentPrice: 378.85, 
+                support1: 375.00, 
+                support2: 370.00, 
+                support3: 365.00 
+            },
+            { 
+                symbol: 'AMZN', 
+                initialPrice: 144.91, 
+                currentPrice: 145.86, 
+                support1: 142.00, 
+                support2: 138.00, 
+                support3: 134.00 
+            },
+            { 
+                symbol: 'TSLA', 
+                initialPrice: 252.75, 
+                currentPrice: 248.50, 
+                support1: 245.00, 
+                support2: 240.00, 
+                support3: 235.00 
+            },
+            { 
+                symbol: 'META', 
+                initialPrice: 294.88, 
+                currentPrice: 296.73, 
+                support1: 290.00, 
+                support2: 285.00, 
+                support3: 280.00 
+            },
+            { 
+                symbol: 'NVDA', 
+                initialPrice: 859.86, 
+                currentPrice: 875.28, 
+                support1: 870.00, 
+                support2: 860.00, 
+                support3: 850.00 
+            },
+            { 
+                symbol: 'NFLX', 
+                initialPrice: 424.52, 
+                currentPrice: 421.64, 
+                support1: 415.00, 
+                support2: 410.00, 
+                support3: 405.00 
+            }
+        ];
+
+        // Stock details database
+        const stockDetails = {
+            'AAPL': {
+                companyName: 'Apple Inc.',
+                description: 'บริษัทเทคโนโลยีชั้นนำของโลก ผลิตและจำหน่าย iPhone, iPad, Mac, Apple Watch และบริการต่างๆ',
+                business: 'ออกแบบ พัฒนา และจำหน่ายผลิตภัณฑ์อิเล็กทรอนิกส์ ซอฟต์แวร์ และบริการออนไลน์',
+                strengths: [
+                    'แบรนด์ที่แข็งแกร่งและมีความนิยมสูง',
+                    'ระบบนิเวศที่ครบครันและเชื่อมต่อกัน',
+                    'ฐานลูกค้าที่ซื่อสัตย์และมีกำลังซื้อดี',
+                    'การวิจัยและพัฒนาที่ก้าวหน้า',
+                    'กระแสเงินสดที่แข็งแกร่ง'
+                ],
+                weaknesses: [
+                    'พึ่งพา iPhone เป็นหลัก (60%+ ของรายได้)',
+                    'การแข่งขันที่รุนแรงในตลาดสมาร์ทโฟน',
+                    'ราคาสินค้าสูงอาจจำกัดฐานลูกค้า',
+                    'ความไม่แน่นอนในตลาดจีน',
+                    'ข้อจำกัดด้านการเติบโตในตลาดที่อิ่มตัว'
+                ]
+            },
+            'GOOGL': {
+                companyName: 'Alphabet Inc.',
+                description: 'บริษัทแม่ของ Google ให้บริการค้นหา โฆษณาออนไลน์ คลาวด์ และเทคโนโลยี AI',
+                business: 'บริการค้นหาออนไลน์ โฆษณาดิจิทัล คลาวด์คอมพิวติ้ง YouTube และเทคโนโลยี AI',
+                strengths: [
+                    'ครองตลาดการค้นหาออนไลน์ (90%+)',
+                    'ฐานข้อมูลขนาดใหญ่และ AI ที่แข็งแกร่ง',
+                    'Google Cloud มีการเติบโตสูง',
+                    'YouTube เป็นแพลตฟอร์มวิดีโอชั้นนำ',
+                    'การลงทุนในเทคโนโลยีใหม่อย่างต่อเนื่อง'
+                ],
+                weaknesses: [
+                    'พึ่งพารายได้จากโฆษณาเป็นหลัก (80%+)',
+                    'ความกังวลด้านความเป็นส่วนตัว',
+                    'การควบคุมของรัฐบาลที่เพิ่มขึ้น',
+                    'การแข่งขันจาก Microsoft และ Amazon',
+                    'ต้นทุนการจ้างงานและการวิจัยที่สูง'
+                ]
+            },
+            'MSFT': {
+                companyName: 'Microsoft Corporation',
+                description: 'บริษัทซอฟต์แวร์และเทคโนโลยีชั้นนำ ผู้พัฒนา Windows, Office และบริการคลาวด์ Azure',
+                business: 'ซอฟต์แวร์ระบบปฏิบัติการ แอปพลิเคชัน บริการคลาวด์ และเกมมิ่ง',
+                strengths: [
+                    'Azure คลาวด์เติบโตสูงและได้ส่วนแบ่งตลาดเพิ่มขึ้น',
+                    'Office 365 มีฐานผู้ใช้งานขนาดใหญ่',
+                    'ความสัมพันธ์กับองค์กรและธุรกิจที่แข็งแกร่ง',
+                    'การลงทุนใน AI และ OpenAI',
+                    'รายได้แบบ subscription ที่เสถียร'
+                ],
+                weaknesses: [
+                    'การแข่งขันที่รุนแรงในตลาดคลาวด์',
+                    'การพึ่งพาตลาดองค์กร',
+                    'ความท้าทายในการรักษาส่วนแบ่งตลาด Windows',
+                    'การลงทุนสูงในการวิจัยและพัฒนา',
+                    'ความซับซ้อนในการจัดการธุรกิจหลากหลาย'
+                ]
+            },
+            'AMZN': {
+                companyName: 'Amazon.com Inc.',
+                description: 'บริษัทอีคอมเมิร์ซและคลาวด์คอมพิวติ้งชั้นนำของโลก',
+                business: 'อีคอมเมิร์ซ บริการคลาวด์ AWS สตรีมมิ่ง และโลจิสติกส์',
+                strengths: [
+                    'AWS นำตลาดคลาวด์โลก',
+                    'เครือข่ายโลจิสติกส์ที่ครอบคลุม',
+                    'Prime membership ฐานลูกค้าที่แข็งแกร่ง',
+                    'การขยายธุรกิจใหม่อย่างต่อเนื่อง',
+                    'การลงทุนในเทคโนโลยีและนวัตกรรม'
+                ],
+                weaknesses: [
+                    'margin กำไรใน retail ที่บาง',
+                    'การแข่งขันที่เพิ่มขึ้นในคลาวด์',
+                    'ต้นทุนการขยายและการจ้างงานสูง',
+                    'ความไม่แน่นอนด้านการควบคุมจากรัฐ',
+                    'การพึ่งพาตลาดสหรัฐฯ เป็นหลัก'
+                ]
+            },
+            'TSLA': {
+                companyName: 'Tesla Inc.',
+                description: 'ผู้ผลิตรถยนต์ไฟฟ้าและเทคโนโลยีพลังงานหมุนเวียนชั้นนำของโลก',
+                business: 'รถยนต์ไฟฟ้า แบตเตอรี่ พลังงานแสงอาทิตย์ และเทคโนโลยี autonomous driving',
+                strengths: [
+                    'ผู้นำตลาดรถยนต์ไฟฟ้า',
+                    'เทคโนโลยีแบตเตอรี่ที่ก้าวหน้า',
+                    'ระบบ Supercharger ที่ครอบคลุม',
+                    'แบรนด์ที่แข็งแกร่งและนวัตกรรม',
+                    'การผลิตที่มีประสิทธิภาพ'
+                ],
+                weaknesses: [
+                    'การแข่งขันที่เพิ่มขึ้นในตลาด EV',
+                    'การพึ่งพา Elon Musk มากเกินไป',
+                    'ความผันผวนของราคาหุ้น',
+                    'ความท้าทายในการขยายการผลิต',
+                    'ปัญหาด้านคุณภาพและการบริการ'
+                ]
+            },
+            'META': {
+                companyName: 'Meta Platforms Inc.',
+                description: 'บริษัทโซเชียลมีเดียชั้นนำของโลก เจ้าของ Facebook, Instagram, WhatsApp',
+                business: 'โซเชียลเน็ตเวิร์ก โฆษณาออนไลน์ เทคโนโลยี VR และ AR',
+                strengths: [
+                    'ฐานผู้ใช้งานขนาดใหญ่ทั่วโลก',
+                    'แพลตฟอร์มหลากหลาย (Facebook, Instagram, WhatsApp)',
+                    'เทคโนโลยีการโฆษณาที่แม่นยำ',
+                    'การลงทุนใน Metaverse และ VR',
+                    'กระแสเงินสดที่แข็งแกร่ง'
+                ],
+                weaknesses: [
+                    'การควบคุมและความกังวลด้านความเป็นส่วนตัว',
+                    'การลดลงของผู้ใช้งานในกลุ่มวัยรุ่น',
+                    'การลงทุนสูงใน Reality Labs',
+                    'การแข่งขันจาก TikTok และแพลตฟอร์มใหม่',
+                    'ความไม่แน่นอนด้านกฎระเบียบ'
+                ]
+            },
+            'NVDA': {
+                companyName: 'NVIDIA Corporation',
+                description: 'ผู้ผลิตชิปกราฟิกและเทคโนโลยี AI ชั้นนำของโลก',
+                business: 'GPU สำหรับเกมมิ่ง AI และ machine learning, ชิปสำหรับ data center',
+                strengths: [
+                    'ผู้นำตลาด GPU และ AI chips',
+                    'ความต้องการ AI ที่เพิ่มขึ้นอย่างรวดเร็ว',
+                    'เทคโนโลยีที่ก้าวหน้าและยากต่อการแข่งขัน',
+                    'การเติบโตของ data center',
+                    'ระบบนิเวศ software ที่แข็งแกร่ง'
+                ],
+                weaknesses: [
+                    'การพึ่งพาตลาด cryptocurrency',
+                    'การแข่งขันที่เพิ่มขึ้นจาก AMD และ Intel',
+                    'ความผันผวนของอุปสงค์',
+                    'ข้อจำกัดด้านการผลิตชิป',
+                    'ความไม่แน่นอนจากสงครามการค้า'
+                ]
+            },
+            'NFLX': {
+                companyName: 'Netflix Inc.',
+                description: 'แพลตฟอร์มสตรีมมิ่งวิดีโอชั้นนำของโลก',
+                business: 'บริการสตรีมมิ่งวิดีโอออนไลน์และการผลิตเนื้อหา',
+                strengths: [
+                    'ผู้นำตลาดสตรีมมิ่งทั่วโลก',
+                    'เนื้อหาต้นฉบับที่หลากหลายและมีคุณภาพ',
+                    'เทคโนโลยี recommendation ที่ดี',
+                    'การขยายตัวในตลาดระหว่างประเทศ',
+                    'แบรนด์ที่แข็งแกร่ง'
+                ],
+                weaknesses: [
+                    'การแข่งขันที่รุนแรงจาก Disney+, HBO Max',
+                    'ต้นทุนเนื้อหาที่เพิ่มขึ้นอย่างต่อเนื่อง',
+                    'การหยุดการเติบโตของสมาชิกในตลาดหลัก',
+                    'การแบ่งปันบัญชีที่ส่งผลต่อรายได้',
+                    'ความไม่แน่นอนด้านการผลิตเนื้อหา'
+                ]
+            }
+        };
+
+        function formatNumber(num) {
+            return num.toFixed(2);
+        }
+
+        function calculateChange(current, initial) {
+            return current - initial;
+        }
+
+        function calculatePercentChange(current, initial) {
+            return ((current - initial) / initial) * 100;
+        }
+
+        function getPriceClass(change) {
+            if (change > 0) return 'positive';
+            if (change < 0) return 'negative';
+            return 'neutral';
+        }
+
+        function getDistanceFromSupport(price, support) {
+            const distance = price - support;
+            const percent = (distance / support) * 100;
+            return `$${formatNumber(distance)} (${formatNumber(percent)}%)`;
+        }
+
+        function showStockDetail(symbol) {
+            const stock = stockDetails[symbol];
+            if (!stock) {
+                alert('ไม่พบข้อมูลรายละเอียดของหุ้นนี้');
+                return;
+            }
+
+            const modal = document.getElementById('stockModal');
+            const content = document.getElementById('stockDetailContent');
+            
+            content.innerHTML = `
+                <div class="stock-detail-header">
+                    <h2>${symbol}</h2>
+                    <div class="company-name">${stock.companyName}</div>
+                </div>
+                
+                <div class="detail-section">
+                    <h3>🏢 เกี่ยวกับบริษัท</h3>
+                    <p>${stock.description}</p>
+                </div>
+                
+                <div class="detail-section">
+                    <h3>💼 ธุรกิจหลัก</h3>
+                    <p>${stock.business}</p>
+                </div>
+                
+                <div class="detail-section">
+                    <h3>📊 จุดแข็งและจุดอ่อน</h3>
+                    <div class="strength-weakness">
+                        <div class="strength">
+                            <h4>💪 จุดแข็ง</h4>
+                            <ul>
+                                ${stock.strengths.map(strength => `<li>${strength}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div class="weakness">
+                            <h4>⚠️ จุดอ่อน</h4>
+                            <ul>
+                                ${stock.weaknesses.map(weakness => `<li>${weakness}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            modal.style.display = 'block';
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('stockTableBody');
+            
+            if (stocks.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="empty-message">
+                            ยังไม่มีหุ้นในตาราง กรุณาเพิ่มหุ้นใหม่
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = stocks.map((stock, index) => {
+                const change = calculateChange(stock.currentPrice, stock.initialPrice);
+                const changePercent = calculatePercentChange(stock.currentPrice, stock.initialPrice);
+                const priceClass = getPriceClass(change);
+                const distanceFromSupport1 = getDistanceFromSupport(stock.currentPrice, stock.support1);
+
+                return `
+                    <tr>
+                        <td class="symbol" onclick="showStockDetail('${stock.symbol}')">${stock.symbol}</td>
+                        <td class="price">${formatNumber(stock.currentPrice)}</td>
+                        <td class="price ${priceClass}">
+                            ${change > 0 ? '+' : ''}${formatNumber(change)}
+                        </td>
+                        <td class="price ${priceClass}">
+                            ${change > 0 ? '+' : ''}${formatNumber(changePercent)}%
+                        </td>
+                        <td class="support-level support-1">${formatNumber(stock.support1)}</td>
+                        <td class="support-level support-2">${formatNumber(stock.support2)}</td>
+                        <td class="support-level support-3">${formatNumber(stock.support3)}</td>
+                        <td>${distanceFromSupport1}</td>
+                        <td>
+                            <button class="delete-btn" onclick="deleteStock(${index})">
+                                ลบ
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function addStock(event) {
+            event.preventDefault();
+            
+            const symbol = document.getElementById('symbol').value.toUpperCase();
+            const price = parseFloat(document.getElementById('price').value);
+            const support1 = parseFloat(document.getElementById('support1').value);
+            const support2 = parseFloat(document.getElementById('support2').value);
+            const support3 = parseFloat(document.getElementById('support3').value);
+            
+            // Check if stock already exists
+            if (stocks.find(stock => stock.symbol === symbol)) {
+                alert('หุ้นนี้มีในตารางแล้ว');
+                return;
+            }
+
+            // Check if table is full (max 20 stocks)
+            if (stocks.length >= 20) {
+                alert('ตารางเต็มแล้ว (สูงสุด 20 หุ้น)');
+                return;
+            }
+
+            // Validate support levels
+            if (support1 >= price || support2 >= support1 || support3 >= support2) {
+                alert('แนวรับต้องเรียงจากมากไปน้อย: แนวรับ 1 > แนวรับ 2 > แนวรับ 3 และต้องต่ำกว่าราคาปัจจุบัน');
+                return;
+            }
+            
+            const newStock = {
+                symbol,
+                initialPrice: price,
+                currentPrice: price,
+                support1,
+                support2,
+                support3
+            };
+            
+            stocks.push(newStock);
+            
+            // Reset form
+            document.getElementById('addStockForm').reset();
+            
+            renderTable();
+        }
+
+        function deleteStock(index) {
+            if (confirm(`คุณต้องการลบหุ้น ${stocks[index].symbol} ใช่หรือไม่?`)) {
+                stocks.splice(index, 1);
+                renderTable();
+            }
+        }
+
+        // Simulate realistic price updates every 10 seconds
+        function updatePrices() {
+            stocks.forEach(stock => {
+                // More realistic price movement (±0.5% to ±2%)
+                const changePercent = (Math.random() - 0.5) * 0.04; // ±2% max change
+                const priceChange = stock.currentPrice * changePercent;
+                stock.currentPrice += priceChange;
+                
+                // Keep reasonable bounds - don't go too far below support3
+                if (stock.currentPrice < stock.support3 * 0.95) {
+                    stock.currentPrice = stock.support3 * (0.95 + Math.random() * 0.05);
+                }
+                
+                // Don't go too high either
+                const maxPrice = stock.initialPrice * 1.2; // Max 20% above initial
+                if (stock.currentPrice > maxPrice) {
+                    stock.currentPrice = maxPrice * (0.98 + Math.random() * 0.02);
+                }
+            });
+            
+            renderTable();
+        }
+
+        // Modal functionality
+        const modal = document.getElementById('stockModal');
+        const closeBtn = document.getElementsByClassName('close')[0];
+
+        closeBtn.onclick = function() {
+            modal.style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // Event listeners
+        document.getElementById('addStockForm').addEventListener('submit', addStock);
+
+        // Initial render
+        renderTable();
+
+        // Update prices every 10 seconds
+        setInterval(updatePrices, 10000);
+    </script>
+</body>
+</html>
